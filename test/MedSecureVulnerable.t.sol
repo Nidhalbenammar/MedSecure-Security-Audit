@@ -109,5 +109,56 @@ contract MedSecureVulnerableTest is Test {
         assertEq(docs.length, 2);
         assertEq(docs[1].auteur, address(att));
     }
+    // ===================================================================== F4
+    function test_F4_AttaquantSupprimeUnDocument() public {
+        vm.prank(mallory);
+        att.attaqueF4_SupprimerDocument(patient, 0);
+
+        MedSecure.Document[] memory docs = ms.lireDocuments(patient);
+        console2.log("[F4] Longueur du tableau apres suppression :", docs.length);
+        console2.log("[F4] Titre apres suppression (vide)        :", docs[0].titre);
+        console2.log("[F4] Auteur apres suppression              :", docs[0].auteur);
+        assertEq(docs.length, 1, "le trou reste dans le tableau");
+        assertEq(bytes(docs[0].contenu).length, 0, "F4 : preuve medicale detruite");
+        assertEq(docs[0].auteur, address(0));
+    }
+
+    // ===================================================================== F5
+    function test_F5_AttaquantEffaceLeDossierComplet() public {
+        bytes32 slotAcces = att.calculerSlotAcces(patient, medecin);
+        assertEq(uint256(vm.load(address(ms), slotAcces)), 1);
+
+        vm.prank(mallory);
+        att.attaqueF5_SupprimerDossier(patient);
+
+        (string memory nom, address proprietaire) = ms.dossiers(patient);
+        console2.log("[F5] Nom apres suppression (vide)  :", nom);
+        console2.log("[F5] Proprietaire apres suppression:", proprietaire);
+        console2.log("[F5] Documents restants            :", ms.lireDocuments(patient).length);
+        assertEq(bytes(nom).length, 0);
+        assertEq(proprietaire, address(0));
+        assertEq(ms.lireDocuments(patient).length, 0, "F5 : dossier medical integralement perdu");
+
+        // Effet de bord : delete ne nettoie PAS le mapping accesAutorise (autorisation fantôme)
+        uint256 accesFantome = uint256(vm.load(address(ms), slotAcces));
+        console2.log("[F5] accesAutorise[medecin] apres delete (1 = toujours vrai) :", accesFantome);
+        assertEq(accesFantome, 1, "F5 : autorisation orpheline conservee");
+    }
+
+    // ===================================================================== F6
+    function test_F6_AttaquantDevalideUnMedecinEtValideUnComplice() public {
+        address complice = makeAddr("complice");
+        vm.startPrank(mallory);
+        att.attaqueF6_ModifierVerification(medecin, false);
+        att.attaqueF6_ModifierVerification(complice, true);
+        vm.stopPrank();
+
+        (,, bool verifMedecin) = ms.acteurs(medecin);
+        (,, bool verifComplice) = ms.acteurs(complice);
+        console2.log("[F6] Vrai medecin verifie ? :", verifMedecin);
+        console2.log("[F6] Complice verifie ?     :", verifComplice);
+        assertFalse(verifMedecin);
+        assertTrue(verifComplice);
+    }
 
 }

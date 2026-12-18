@@ -122,5 +122,38 @@ contract MedSecure_Attaquant {
         }
         emit AttaqueReussie("F3", "Faux document medical injecte");
     }
+    // =====================================================================
+    //  F4 — Suppression de documents (lignes 108-110)
+    // =====================================================================
+
+    /// @notice F4 — Effacement d'un document médical déjà déposé (preuve médicale détruite).
+    /// @dev    delete remet l'élément à zéro mais laisse un « trou » : la longueur du tableau
+    ///         ne change pas, le titre, le contenu et l'auteur deviennent vides.
+    function attaqueF4_SupprimerDocument(address patient, uint256 index) external seulementOperateur {
+        _appel(abi.encodeWithSignature("supprimerDocument(address,uint256)", patient, index));
+        emit AttaqueReussie("F4", "Document medical efface");
+    }
+
+    // =====================================================================
+    //  F5 — Suppression de dossiers (lignes 120-122)
+    // =====================================================================
+
+    /// @notice F5 — Effacement complet du dossier d'un patient (nom, propriétaire, documents,
+    ///         liste d'autorisations). Le mapping accesAutorise n'est PAS effacé par delete.
+    function attaqueF5_SupprimerDossier(address patient) external seulementOperateur {
+        _appel(abi.encodeWithSignature("supprimerDossier(address)", patient));
+        emit AttaqueReussie("F5", "Dossier patient efface");
+    }
+
+    // =====================================================================
+    //  F6 — Modification des vérifications sans contrôle (lignes 61-63)
+    // =====================================================================
+
+    /// @notice F6 — Dé-vérifie un vrai médecin (déni de service) ou vérifie un complice.
+    function attaqueF6_ModifierVerification(address compte, bool statut) external seulementOperateur {
+        _appel(abi.encodeWithSignature("modifierVerification(address,bool)", compte, statut));
+        emit AttaqueReussie("F6", "Statut de verification modifie");
+    }
 
 }
+
